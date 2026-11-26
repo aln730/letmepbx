@@ -38,4 +38,7 @@ func main() {
 	fmt.Println("broker:", b.mqttHost, b.mqttPort)
 	fmt.Println("ARI:", b.ariURL, "user", b.ariUser)
 	fmt.Println("endpoints:", b.endpoints)
+	
+	b.startMQTT()
+	select {}
 }

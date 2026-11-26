@@ -4,41 +4,38 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
 
 type bridge struct {
-	mqttHost string
-	mqttPort int
+	mqttHost  string
+	mqttPort  int
+	ariURL    string
+	ariUser   string
+	ariPass   string
+	endpoints []string
 }
 
 func main() {
-	err := godotenv.Load()
+	godotenv.Load()
+
+	port, err := strconv.Atoi(os.Getenv("LMI_BROKER_PORT"))
 	if err != nil {
-		fmt.Println("warning: couldn't load .env file, using the environment as is.")
+		port = 1883 // Set a reasonable default.
 	}
 
-	broker, brokerFound := os.LookupEnv("LMI_BROKER")
-	port, portFound := os.LookupEnv("LMI_BROKER_PORT")
-	portNumber := 1883
-
-	if !brokerFound {
-		fmt.Println("error! LMI_BROKER not specified.")
-		os.Exit(1)
+	b := bridge{
+		mqttHost:  os.Getenv("LMI_BROKER"),
+		mqttPort:  port,
+		ariURL:    strings.TrimRight(os.Getenv("ARI_URL"), "/"),
+		ariUser:   os.Getenv("ARI_USER"),
+		ariPass:   os.Getenv("ARI_PASS"),
+		endpoints: strings.Split(os.Getenv("PHONE_ENDPOINTS"), ","),
 	}
 
-	if !portFound {
-		fmt.Println("warning! LMI_BROKER_PORT not specified. Defaulting to 1883...")
-	} else {
-		portNumber, err = strconv.Atoi(port)
-		if err != nil {
-			ddd
-			fmt.Println("error! LMI_BROKER_PORT must be a whole number.")
-			os.Exit(1)
-		}
-	}
-
-	b := bridge{broker, portNumber}
 	fmt.Println("broker:", b.mqttHost, b.mqttPort)
+	fmt.Println("ARI:", b.ariURL, "user", b.ariUser)
+	fmt.Println("endpoints:", b.endpoints)
 }

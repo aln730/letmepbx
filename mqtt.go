@@ -1,18 +1,18 @@
 package main
 
 import (
-    "fmt"
-    "log"
+	"fmt"
+	"log"
 
-    mqtt "github.com/eclipse/paho.mqtt.golang"
+	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 var locations = map[string]string{
-	"n_stairs": "North Side Stairwell",
-	"s_stairs": "South Side Stairwell",
-	"level_a": "Level A Elevator Lobby",
-	"level_1": "Level 1 Elevator Lobby",
-	"l_well": "L Well",
+	"n_stairs":     "North Side Stairwell",
+	"s_stairs":     "South Side Stairwell",
+	"level_a":      "Level A Elevator Lobby",
+	"level_1":      "Level 1 Elevator Lobby",
+	"l_well":       "L Well",
 	"outside_coho": "Outside Corner Store",
 }
 
@@ -27,6 +27,7 @@ func (b *bridge) handleMQTT(client mqtt.Client, msg mqtt.Message) {
 			return
 		}
 		fmt.Println("knock at", place)
+		go b.ring(payload)
 	case "letmein2/name":
 		fmt.Printf("name: %q\n", payload)
 	default:

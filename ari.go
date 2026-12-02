@@ -1,0 +1,41 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+)
+
+var httpClient = &http.Client{Timeout: 10 * time.Second}
+
+var shortLocation = map[string]string{
+	"n_stairs":     "N Stairs",
+	"s_stairs":     "S Stairs",
+	"level_a":      "Level A",
+	"level_1":      "Level 1",
+	"l_well":       "L Well",
+	"outside_coho": "Coho",
+}
+
+func (b *bridge) ring(location string) {
+	caller := fmt.Sprintf(`"LetMeIn @ %s" <letmein>`, shortLocation[location])
+	caller = strings.ReplaceAll(url.QueryEscape(caller), "+", "%20")
+
+	for _, endpoint := range b.endpoints {
+		u := fmt.Sprintf("%s/ari/channels?endpoint=%s&app=letmein&appArgs=%s&callerId=%s&timeout=40",
+			b.ariURL, url.QueryEscape(endpoint), url.QueryEscape(location), caller)
+
+		req, _ := http.NewRequest("POST", u, nil)
+		req.SetBasicAuth(b.ariUser, b.ariPass)
+
+		resp, err := httpClient.Do(req)
+		if err != nil {
+			fmt.Println("ring failed:", err)
+			continue
+		}
+		resp.Body.Close()
+		fmt.Println("ringing", endpoint, resp.Status)
+	}
+}

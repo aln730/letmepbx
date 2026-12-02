@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"time"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
@@ -27,12 +28,29 @@ func (b *bridge) handleMQTT(client mqtt.Client, msg mqtt.Message) {
 			return
 		}
 		fmt.Println("knock at", place)
-		go b.ring(payload)
+		select {
+		case <-b.names:
+		default:
+		}
+		go b.startKnock(payload)
 	case "letmein2/name":
-		fmt.Printf("name: %q\n", payload)
+		select {
+		case b.names <- payload:
+		default:
+		}
 	default:
 		fmt.Printf("%s: %s\n", msg.Topic(), payload)
 	}
+}
+
+func (b *bridge) startKnock(location string) {
+	name := ""
+	select {
+	case name = <-b.names:
+	case <-time.After(1500 * time.Millisecond):
+		fmt.Println("no name bruh")
+	}
+	b.ring(location, name)
 }
 
 func (b *bridge) startMQTT() {

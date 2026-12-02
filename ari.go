@@ -19,8 +19,8 @@ var shortLocation = map[string]string{
 	"outside_coho": "Coho",
 }
 
-func (b *bridge) ring(location string) {
-	caller := fmt.Sprintf(`"LetMeIn @ %s" <letmein>`, shortLocation[location])
+func (b *bridge) ring(location, name string) {
+	caller := fmt.Sprintf(`"%s @ %s" <letmein>`, name, shortLocation[location])
 	caller = strings.ReplaceAll(url.QueryEscape(caller), "+", "%20")
 
 	for _, endpoint := range b.endpoints {

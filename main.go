@@ -16,6 +16,7 @@ type bridge struct {
 	ariUser   string
 	ariPass   string
 	endpoints []string
+	names     chan string
 }
 
 func main() {
@@ -23,7 +24,7 @@ func main() {
 
 	port, err := strconv.Atoi(os.Getenv("LMI_BROKER_PORT"))
 	if err != nil {
-		port = 1883 // Set a reasonable default.
+		port = 1883
 	}
 
 	b := bridge{
@@ -33,6 +34,7 @@ func main() {
 		ariUser:   os.Getenv("ARI_USER"),
 		ariPass:   os.Getenv("ARI_PASS"),
 		endpoints: strings.Split(os.Getenv("PHONE_ENDPOINTS"), ","),
+		names:     make(chan string, 1),
 	}
 
 	fmt.Println("broker:", b.mqttHost, b.mqttPort)

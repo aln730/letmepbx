@@ -42,5 +42,6 @@ func main() {
 	fmt.Println("endpoints:", b.endpoints)
 
 	b.startMQTT()
+	go b.startARIEvents()
 	select {}
 }

@@ -8,6 +8,8 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
+var client mqtt.Client
+
 var locations = map[string]string{
 	"n_stairs":     "North Side Stairwell",
 	"s_stairs":     "South Side Stairwell",
@@ -22,12 +24,11 @@ func (b *bridge) handleMQTT(client mqtt.Client, msg mqtt.Message) {
 
 	switch msg.Topic() {
 	case "letmein2/req":
-		place, ok := locations[payload]
+		_, ok := locations[payload]
 		if !ok {
 			fmt.Printf("unknown location")
 			return
 		}
-		fmt.Println("knock at", place)
 		select {
 		case <-b.names:
 		default:
@@ -50,6 +51,7 @@ func (b *bridge) startKnock(location string) {
 	case <-time.After(1500 * time.Millisecond):
 		fmt.Println("no name bruh")
 	}
+	fmt.Printf("%s knocked at %s\n", name, locations[location])
 	b.ring(location, name)
 }
 
@@ -64,7 +66,7 @@ func (b *bridge) startMQTT() {
 		}
 	}
 
-	client := mqtt.NewClient(opts)
+	client = mqtt.NewClient(opts)
 	if token := client.Connect(); token.Wait() && token.Error() != nil {
 		log.Fatal(token.Error())
 	}

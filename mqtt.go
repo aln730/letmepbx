@@ -8,6 +8,8 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
+var client mqtt.Client
+
 var locations = map[string]string{
 	"n_stairs":     "North Side Stairwell",
 	"s_stairs":     "South Side Stairwell",

@@ -1,14 +1,27 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
 var httpClient = &http.Client{Timeout: 10 * time.Second}
+
+type ariChannel struct {
+	ID string `json:"id"`
+}
+
+var activeCalls = struct {
+	sync.Mutex
+	channels map[string][]string
+}{
+	channels: make(map[string][]string),
+}
 
 var shortLocation = map[string]string{
 	"n_stairs":     "N Stairs",
@@ -36,6 +49,17 @@ func (b *bridge) ring(location, name string) {
 			continue
 		}
 		resp.Body.Close()
-		fmt.Println("ringing", endpoint, resp.Status)
+
+		var channel ariChannel
+		json.NewDecoder(resp.Body).Decode(&channel)
+		resp.Body.Close()
+
+		activeCalls.Lock()
+		activeCalls.channels[location] =
+			append(activeCalls.channels[location], channel.ID)
+		activeCalls.Unlock()
+
+		fmt.Println("ringing", endpoint, channel.ID)
+
 	}
 }

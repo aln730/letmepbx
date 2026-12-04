@@ -29,9 +29,11 @@ type ariEvent struct {
 
 var activeCalls = struct {
 	sync.Mutex
-	channels map[string][]string
+	channels  map[string][]string
+	endpoints map[string]string
 }{
-	channels: make(map[string][]string),
+	channels:  make(map[string][]string),
+	endpoints: make(map[string]string),
 }
 
 var shortLocation = map[string]string{
@@ -41,6 +43,16 @@ var shortLocation = map[string]string{
 	"level_1":      "Level 1",
 	"l_well":       "L Well",
 	"outside_coho": "Coho",
+}
+
+var phoneNames = map[string]string{
+	"3012": "L-User Center (3012)",
+	"3017": "Research Room (3017)",
+	"3021": "Project Room (3021)",
+	"3038": "Server Room (3038)",
+	"3058": "Lounge (3058)",
+	"3098": "User Center (3098)",
+	"3124": "Software Room (3124)",
 }
 
 func (b *bridge) ring(location, name string) {
@@ -71,6 +83,7 @@ func (b *bridge) ring(location, name string) {
 		activeCalls.Lock()
 		activeCalls.channels[location] =
 			append(activeCalls.channels[location], channel.ID)
+		activeCalls.endpoints[channel.ID] = endpoint
 		activeCalls.Unlock()
 
 		fmt.Println("ringing", endpoint, channel.ID)
@@ -128,10 +141,13 @@ func (b *bridge) startARIEvents() {
 
 		activeCalls.Lock()
 		location := ""
+		endpoint := ""
+
 		for loc, channels := range activeCalls.channels {
 			for _, id := range channels {
 				if id == event.Channel.ID {
 					location = loc
+					endpoint = activeCalls.endpoints[id]
 					break
 				}
 			}
@@ -142,7 +158,10 @@ func (b *bridge) startARIEvents() {
 			continue
 		}
 
-		fmt.Println("phone answered at", locations[location])
+		phone := phoneNames[strings.TrimPrefix(endpoint, "PJSIP/")]
+
+		fmt.Println("phone answered at", locations[location], "by", phone)
+		client.Publish("letmein2/phone", 1, false, phone)
 		b.hangup(location, "")
 		client.Publish("letmein2/ack", 1, false, location)
 	}

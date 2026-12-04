@@ -21,6 +21,7 @@ var locations = map[string]string{
 
 func (b *bridge) handleMQTT(client mqtt.Client, msg mqtt.Message) {
 	payload := string(msg.Payload())
+	fmt.Printf("MQTT received: %s %q\n", msg.Topic(), payload)
 
 	switch msg.Topic() {
 	case "letmein2/req":
@@ -39,6 +40,14 @@ func (b *bridge) handleMQTT(client mqtt.Client, msg mqtt.Message) {
 		case b.names <- payload:
 		default:
 		}
+	case "letmein2/ack", "letmein2/nvm":
+		_, ok := locations[payload]
+		if !ok {
+			fmt.Println("unknown location:", payload)
+			return
+		}
+		fmt.Println(msg.Topic(), "at", locations[payload])
+		b.hangup(payload, "")
 	default:
 		fmt.Printf("%s: %s\n", msg.Topic(), payload)
 	}

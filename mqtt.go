@@ -40,7 +40,7 @@ func (b *bridge) handleMQTT(client mqtt.Client, msg mqtt.Message) {
 		case b.names <- payload:
 		default:
 		}
-	case "letmein2/ack", "letmein2/nvm":
+	case "letmein2/ack", "letmein2/nvm", "letmein2/timeout":
 		_, ok := locations[payload]
 		if !ok {
 			fmt.Println("unknown location:", payload)

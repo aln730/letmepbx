@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -45,14 +46,23 @@ var shortLocation = map[string]string{
 	"outside_coho": "Coho",
 }
 
+var locationLabel = map[string]string{
+	"n_stairs":     "northsidestairwell",
+	"s_stairs":     "southsidestairwell",
+	"level_a":      "levela",
+	"level_1":      "level1",
+	"l_well":       "lwell",
+	"outside_coho": "outsidecoho",
+}
+
 var phoneNames = map[string]string{
-	"3012": "L-User Center (3012)",
-	"3017": "Research Room (3017)",
-	"3021": "Project Room (3021)",
-	"3038": "Server Room (3038)",
-	"3058": "Lounge (3058)",
-	"3098": "User Center (3098)",
-	"3124": "Software Room (3124)",
+	"3012":  "L-User Center (3012)",
+	"3017":  "Research Room (3017)",
+	"3021":  "Project Room (3021)",
+	"3038":  "Server Room (3038)",
+	"3058":  "Lounge (3058)",
+	"30981": "User Center (30981)",
+	"3124":  "Software Room (3124)",
 }
 
 func (b *bridge) ring(location, name string) {
@@ -63,7 +73,13 @@ func (b *bridge) ring(location, name string) {
 		u := fmt.Sprintf("%s/ari/channels?endpoint=%s&app=letmein&appArgs=%s&callerId=%s&timeout=40",
 			b.ariURL, url.QueryEscape(endpoint), url.QueryEscape(location), caller)
 
-		req, _ := http.NewRequest("POST", u, nil)
+		body, _ := json.Marshal(map[string]any{
+			"variables": map[string]string{
+				"PJSIP_HEADER(add,Alert-Info)": locationLabel[location],
+			},
+		})
+		req, _ := http.NewRequest("POST", u, bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
 		req.SetBasicAuth(b.ariUser, b.ariPass)
 
 		resp, err := httpClient.Do(req)
@@ -87,7 +103,6 @@ func (b *bridge) ring(location, name string) {
 		activeCalls.Unlock()
 
 		fmt.Println("ringing", endpoint, channel.ID)
-
 	}
 }
 
@@ -109,8 +124,10 @@ func (b *bridge) hangup(location, except string) {
 
 		resp, err := httpClient.Do(req)
 		if err != nil {
-			fmt.Println("hang up", id, resp.Status)
+			fmt.Println("hang up", id, err)
+			continue
 		}
+		resp.Body.Close()
 	}
 }
 
